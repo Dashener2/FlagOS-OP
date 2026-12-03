@@ -47,7 +47,7 @@ platform_families:
   thead:
     display_name: 平头哥
     status: partial
-    current_profiles: [thead-ppu, thead-ppu-c2]
+    current_profiles: [thead-ppu, thead-ppu-c2, thead-ppu-sail161]
     roadmap_note: sdpa、embedding、sdpa_math 已交付（kernel/A1）；thead-ppu-c2 承接 embedding/sdpa_math C2 真实 vLLM 证据（#37）。
   enflame:
     display_name: 燧原 GCU
@@ -105,6 +105,24 @@ operator_groups:
       Torch-FL + FlagScale Gowalla 训练链路消费。
 
 operators:
+  - name: scatter_
+    directory: scatter_
+    group: layout-copy
+    purpose: 多精度与训练算子组的原地索引写入；Tensor 源与标量源。
+    route: A1 · Triton
+    key_result: 真武 SDK1.6.1 栈直调41+边界14、注册41、黄金41通过；性能落后原生，待验收。
+    evidence: C1
+    evidence_paths:
+      - ops/scatter_/reports/thead-ppu.md
+    platforms:
+      thead:
+        profiles: [thead-ppu-sail161]
+        evidence:
+          - profile: thead-ppu-sail161
+            level: C1
+            basis: token-selection mini consumer 与八算子三进程消费者；src/value 命中，非真实vLLM
+            consumer: token-selection-mini
+            report: ops/scatter_/reports/thead-ppu.md
   - name: sdpa
     directory: sdpa
     group: core
@@ -381,6 +399,13 @@ operators:
     key_result: 黄金 36/36。
     evidence: C1
     platforms:
+      thead:
+        profiles: [thead-ppu-sail161]
+        evidence:
+          - profile: thead-ppu-sail161
+            level: C1
+            basis: 八算子 buffer/token-mask 消费者三进程对照，CUDA 命中；性能门禁待验收
+            report: ops/detach/reports/thead-ppu.md
       cambricon:
         profiles: [cambricon]
         evidence:
@@ -400,8 +425,15 @@ operators:
     purpose: 在基础算子族中保留原地 detach 语义。
     route: experimental · torch
     key_result: 按设计不可 A1 注册，保持 NotImplementedError。
-    evidence: C0
+    evidence: C1
     platforms:
+      thead:
+        profiles: [thead-ppu-sail161]
+        evidence:
+          - profile: thead-ppu-sail161
+            level: C1
+            basis: 八算子消费者实际调用仓库直调实现并与原生独立进程对拍；A1 不适用
+            report: ops/detach_/reports/thead-ppu.md
       cambricon:
         profiles: [cambricon]
         evidence:
@@ -426,6 +458,13 @@ operators:
     evidence_paths:
       - tests/framework_level/README.md
     platforms:
+      thead:
+        profiles: [thead-ppu-sail161]
+        evidence:
+          - profile: thead-ppu-sail161
+            level: C1
+            basis: 八算子 buffer/token-mask 消费者三进程对照，CUDA 命中；性能门禁待验收
+            report: ops/empty_like/reports/thead-ppu.md
       cambricon:
         profiles: [cambricon]
         evidence:
@@ -473,6 +512,13 @@ operators:
     evidence_paths:
       - tests/framework_level/README.md
     platforms:
+      thead:
+        profiles: [thead-ppu-sail161]
+        evidence:
+          - profile: thead-ppu-sail161
+            level: C1
+            basis: 八算子 buffer/token-mask 消费者三进程对照，CUDA 命中；性能门禁待验收
+            report: ops/empty_strided/reports/thead-ppu.md
       cambricon:
         profiles: [cambricon]
         evidence:
@@ -494,8 +540,15 @@ operators:
     purpose: 计算两个输入的 PyTorch dtype 提升结果。
     route: experimental · torch
     key_result: 纯元数据函数；按设计不可 A1 注册。
-    evidence: C0
+    evidence: C1
     platforms:
+      thead:
+        profiles: [thead-ppu-sail161]
+        evidence:
+          - profile: thead-ppu-sail161
+            level: C1
+            basis: 八算子消费者实际调用仓库直调实现并与原生独立进程对拍；A1 不适用
+            report: ops/result_type/reports/thead-ppu.md
       cambricon:
         profiles: [cambricon]
         evidence:
@@ -517,6 +570,13 @@ operators:
     key_result: 黄金 36/36。
     evidence: C1
     platforms:
+      thead:
+        profiles: [thead-ppu-sail161]
+        evidence:
+          - profile: thead-ppu-sail161
+            level: C1
+            basis: 八算子 buffer/token-mask 消费者三进程对照，CUDA 命中；性能门禁待验收
+            report: ops/item/reports/thead-ppu.md
       cambricon:
         profiles: [cambricon]
         evidence:
@@ -538,6 +598,13 @@ operators:
     key_result: 黄金 36/36。
     evidence: C1
     platforms:
+      thead:
+        profiles: [thead-ppu-sail161]
+        evidence:
+          - profile: thead-ppu-sail161
+            level: C1
+            basis: 八算子 buffer/token-mask 消费者三进程对照，CUDA 命中；性能门禁待验收
+            report: ops/_local_scalar_dense/reports/thead-ppu.md
       cambricon:
         profiles: [cambricon]
         evidence:

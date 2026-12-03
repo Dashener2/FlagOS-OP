@@ -7,4 +7,7 @@ import torch
 def _local_scalar_dense_torch(self):
     if not isinstance(self, torch.Tensor):
         raise TypeError("_local_scalar_dense expects a Tensor")
-    return self.cpu().item()
+    # Unlike item(), the low-level ATen primitive accepts nonempty tensors and
+    # extracts the first element in the current vendor PyTorch. CPU dispatch
+    # preserves that contract and the blocking copy synchronizes the stream.
+    return torch.ops.aten._local_scalar_dense.default(self.cpu())

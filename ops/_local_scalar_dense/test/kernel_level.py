@@ -1,3 +1,5 @@
+# Dashener2 2026-12-04-fix: 真武810E（thead-ppu）适配、C2 验证与证据整理。
+# # Dashener2 <dashen272@outlook.com>
 # kernel 层直测（host 标量类）: 值/类型正确 + 原生低层多元素契约。
 from __future__ import annotations
 

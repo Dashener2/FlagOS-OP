@@ -1,3 +1,5 @@
+# Dashener2 2026-12-04-fix: 真武810E（thead-ppu）适配、C2 验证与证据整理。
+# # Dashener2 <dashen272@outlook.com>
 # Based on Dashener2 PR #62, ffb04d32fd4266085dc5ed42a5ddce1d97d80424.
 # PPU adaptation: masked 256-lane tiles; scalar buffer preserves dtype ABI.
 # Dashener2 <dashen272@outlook.com>

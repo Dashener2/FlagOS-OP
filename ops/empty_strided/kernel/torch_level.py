@@ -1,3 +1,5 @@
+# Dashener2 2026-12-04-fix: 真武810E（thead-ppu）适配、C2 验证与证据整理。
+# # Dashener2 <dashen272@outlook.com>
 # torch 级实现: 先按 stride 算所需存储，再 empty + as_strided。
 #
 # 不能调用 empty_strided 自身（递归）；用 torch.empty + as_strided 组合。

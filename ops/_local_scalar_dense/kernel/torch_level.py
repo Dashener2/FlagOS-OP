@@ -1,3 +1,5 @@
+# Dashener2 2026-12-04-fix: 真武810E（thead-ppu）适配、C2 验证与证据整理。
+# # Dashener2 <dashen272@outlook.com>
 # torch 级实现: 先搬到 CPU 再取标量（CPU item 为原生，避免自递归）。
 from __future__ import annotations
 

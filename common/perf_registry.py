@@ -1,3 +1,5 @@
+# Dashener2 2026-12-04-fix: 真武810E（thead-ppu）适配、C2 验证与证据整理。
+# # Dashener2 <dashen272@outlook.com>
 # 性能用例注册表: 汇总样例与矩阵 kernel 层的 perf_cases()
 from __future__ import annotations
 

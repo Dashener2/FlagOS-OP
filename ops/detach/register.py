@@ -1,3 +1,5 @@
+# Dashener2 2026-12-04-fix: 真武810E（thead-ppu）适配、C2 验证与证据整理。
+# # Dashener2 <dashen272@outlook.com>
 # 注册: 路线 A1（aten::detach 可被 PrivateUse1 拦截）。
 from __future__ import annotations
 

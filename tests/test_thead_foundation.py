@@ -1,3 +1,5 @@
+# Dashener2 2026-12-04-fix: 真武810E（thead-ppu）适配、C2 验证与证据整理。
+# # Dashener2 <dashen272@outlook.com>
 """Native/direct/A1 contract comparison, each in a fresh process.
 
 Run: python3 -m pytest tests/test_thead_foundation.py -q

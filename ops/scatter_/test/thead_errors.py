@@ -1,3 +1,5 @@
+# Dashener2 2026-12-04-fix: 真武810E（thead-ppu）适配、C2 验证与证据整理。
+# # Dashener2 <dashen272@outlook.com>
 """Each invalid PPU call is isolated in its own process; bounds never launch.
 
 The CPU native oracle covers invalid metadata/bounds. Native out-of-bounds

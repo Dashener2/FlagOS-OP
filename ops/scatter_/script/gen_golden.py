@@ -1,3 +1,5 @@
+# Dashener2 2026-12-04-fix: 真武810E（thead-ppu）适配、C2 验证与证据整理。
+# # Dashener2 <dashen272@outlook.com>
 """Generate CPU golden tensors and SHA256 manifest (no accelerator access)."""
 import hashlib
 import json

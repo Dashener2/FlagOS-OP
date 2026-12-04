@@ -95,3 +95,18 @@ python3 scripts/perf_run.py --device thead-ppu-sail161 --pattern ops._local_scal
 
 基础设施：261 pass / 1 skip / 0 fail；skip为PPU在位时平台拒绝分支不可达。
 包化扫描25/25；evidence_check、环境锁核对和生成索引检查通过。
+
+## 2026-12-04 C2 实测更新（thead-ppu-sail161）
+
+真实 vLLM 0.10.0 V1 / tiny Llama 随机权重 / FP16 / TP1 / eager / PyTorch sampler。
+运行：`final-lsd-20261204`；6条prompt，每条8个token；2轮预热、1轮correctness、5轮measured。
+正确性输出逐位相同，prompt logprob max abs diff为0。
+correctness命中 **34**，measured命中 **170**，
+主进程和RPC间隙不计入真实生成；计数raw事件与阶段窗口独立核对。
+延迟baseline **49.249 ms**、inject **50.453 ms**，
+比例 **1.0244**，性能门禁 **OK**。
+状态：**PASS，C2 complete-pending-review**。
+详见 [结构化C2证据](c2-thead-ppu.json) 与 [共同C2报告](../../../reports/thead-foundation/c2/README.md)。
+这是对本报告较早“C2未执行”状态的更新；不改变原有算子支持范围或性能不足结论。
+
+本项必须与item替换分开验证；联合注入的零命中记录保留。

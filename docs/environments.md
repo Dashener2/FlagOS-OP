@@ -329,9 +329,10 @@ python3 scripts/build_env_index.py --check
 
 证据入口：
 
+- [reports/thead-foundation/c2/README.md](../reports/thead-foundation/c2/README.md)：真实引擎逐算子结果，含失败及不适用项；不能声称8/8 C2通过
 - [reports/thead-foundation/README.md](../reports/thead-foundation/README.md)：实测环境、逐算子结果和验收边界
 
-备注：镜像ID sha256:d5f9100b1627efd2bcfaf5282273a97a816d8a366f91c0e0b8128193382aae2c， 来源 /bmcp_lvm_fs/images/asllm-1.7.5.tar。本任务容器名 daizijian-flagos-op-zw810e。 这是不同于thead-ppu/thead-ppu-c2的新验证栈，不改旧环境锁和历史性能基线。 FlagGems4.2.0通过no-deps装入专用容器，补sqlalchemy2.0.44后导入通过。 该版本vendor探测为nvidia，但实际设备及Triton编译器是PPU；scatter通用实现 已做27组三方精确对照。前7个算子无FlagGems公开实现。无FlagGems全局注册。 vLLM只有包版本记录，没有模型和真实引擎验证，证据限C1。
+备注：镜像ID sha256:d5f9100b1627efd2bcfaf5282273a97a816d8a366f91c0e0b8128193382aae2c， 来源 /bmcp_lvm_fs/images/asllm-1.7.5.tar。本任务容器名 daizijian-flagos-op-zw810e。 这是不同于thead-ppu/thead-ppu-c2的新验证栈，不改旧环境锁和历史性能基线。 FlagGems4.2.0通过no-deps装入专用容器，补sqlalchemy2.0.44后导入通过。 该版本vendor探测为nvidia，但实际设备及Triton编译器是PPU；scatter通用实现 已做27组三方精确对照。前7个算子无FlagGems公开实现。无FlagGems全局注册。 2026-12-04新增真实vLLM0.10.0 tiny Llama验证：5项C2通过待审阅；detach失败/零命中， detach_/result_type仍为直调C1。具体模型、参数、计数和性能边界见C2报告。
 
 <a id="thead-ppu"></a>
 ### T-Head PPU ZW810E dev 基座（未装 FlagGems）实测版本

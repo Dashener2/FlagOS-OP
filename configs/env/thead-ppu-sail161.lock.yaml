@@ -30,7 +30,10 @@ notes: |-
   FlagGems4.2.0通过no-deps装入专用容器，补sqlalchemy2.0.44后导入通过。
   该版本vendor探测为nvidia，但实际设备及Triton编译器是PPU；scatter通用实现
   已做27组三方精确对照。前7个算子无FlagGems公开实现。无FlagGems全局注册。
-  vLLM只有包版本记录，没有模型和真实引擎验证，证据限C1。
+  2026-12-04新增真实vLLM0.10.0 tiny Llama验证：5项C2通过待审阅；detach失败/零命中，
+  detach_/result_type仍为直调C1。具体模型、参数、计数和性能边界见C2报告。
 evidence:
+  - path: reports/thead-foundation/c2/README.md
+    note: 真实引擎逐算子结果，含失败及不适用项；不能声称8/8 C2通过
   - path: reports/thead-foundation/README.md
     note: 实测环境、逐算子结果和验收边界

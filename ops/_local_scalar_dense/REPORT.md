@@ -70,3 +70,7 @@
 
 功能验证通过；C1消费者；首份性能基线独立复测通过，待项目验收。
 详见 [真武报告](reports/thead-ppu.md)。
+
+## C2 更新（2026-12-04，thead-ppu-sail161）
+
+PASS；correctness 34、measured 170，详见 [C2证据](reports/c2-thead-ppu.json) 和 [报告](reports/thead-ppu.md)。

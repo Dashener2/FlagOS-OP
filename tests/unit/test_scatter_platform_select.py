@@ -20,11 +20,16 @@ def _run(code):
 
 
 def test_import_does_not_load_platform_runtimes():
+    # Pre-import torch (required by the package) so only dependencies that
+    # importing ops.scatter_ pulls in are counted.
     code = (
         "import json, sys\n"
+        "import torch\n"
+        "before = set(sys.modules)\n"
         "import ops.scatter_\n"
         "print(json.dumps(sorted(m for m in "
-        "('triton', 'torch_npu', 'torch_xmlir') if m in sys.modules)))\n"
+        "('triton', 'torch_npu', 'torch_xmlir')\n"
+        "                   if m in sys.modules and m not in before)))\n"
     )
     p = _run(code)
     assert p.returncode == 0, p.stderr
@@ -39,14 +44,32 @@ def test_platforms_map_to_distinct_kernel_modules():
     assert len(set(modules.values())) == 3
 
 
+# When Triton is absent (e.g. CPU-only CI), import the kernel module against a
+# minimal stub so the loader-isolation check still runs without pulling other
+# vendor runtimes. The assertion is about *which backend* is imported, not
+# about executing kernels.
+_TRITON_STUB = (
+    "import sys, types, importlib.util\n"
+    "if importlib.util.find_spec('triton') is None:\n"
+    "    _t = types.ModuleType('triton')\n"
+    "    _tl = types.ModuleType('triton.language')\n"
+    "    class _Constexpr: pass\n"
+    "    _tl.constexpr = _Constexpr\n"
+    "    _t.language = _tl\n"
+    "    _t.jit = lambda f=None, **k: (f if f is not None else (lambda g: g))\n"
+    "    sys.modules['triton'] = _t\n"
+    "    sys.modules['triton.language'] = _tl\n"
+)
+
+
 @pytest.mark.parametrize("platform,expected", [
     ("p800-kunlunxin", "p800_kunlunxin"),
     ("ascend910", "ascend910"),
     ("thead-ppu", "thead_ppu"),
 ])
 def test_selecting_platform_loads_only_that_backend(platform, expected):
-    code = (
-        "import json, sys\n"
+    code = _TRITON_STUB + (
+        "import json\n"
         "from ops.scatter_.register import _kernel_module\n"
         f"_kernel_module({platform!r})\n"
         "print(json.dumps({\n"

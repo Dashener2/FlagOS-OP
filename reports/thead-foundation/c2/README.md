@@ -1,7 +1,7 @@
 # 真武810E 基础算子真实vLLM C2报告
 
 日期：2026-12-04；profile：`thead-ppu-sail161`；consumer：`vllm-v1-tiny-llama`。
-**5个算子通过C2验收器，待项目审阅；detach未通过；detach_/result_type按项目直调边界不适用A1 C2。**
+**5个算子（empty_strided/empty_like/item/_local_scalar_dense/scatter_）通过C2验收器，待项目审阅；detach 按评审意见 B 拆出单独跟踪、保持 C1；detach_/result_type 按项目直调边界不适用 A1 C2。**
 整批状态PARTIAL，不能声称8/8 C2通过。旧周报假定完成的文字不构成验证证据。
 
 ## 环境与输入
@@ -15,7 +15,7 @@ max_num_batched_tokens128，KV cache64 blocks（1024 tokens），禁prefix cachi
 显式PyTorch sampler，原生与注入路径一致。默认FlashInfer路径对per-request seed本来会回退PyTorch，
 日志保留该事实；未声称FlashInfer采样路线验证。
 模型SHA256见每个run的model-identity.json，源码SHA256见source-identity.json。
-测试基于commit `3c404774d26eeb928c4aa4d4ebfd019a5165b287` 加当前C2未提交改动。
+测试基于分支 `feat/thead-foundation-scatter` 的 C2 采集改动（模型/源码 SHA256 见各 run）。
 
 ## 实际结果
 
@@ -26,14 +26,14 @@ max_num_batched_tokens128，KV cache64 blocks（1024 tokens），禁prefix cachi
 | item | 0 | 51 | 255 | 1.1676 | PASS / C2待审阅 |
 | scatter_ | 0 | 17 | 85 | 1.1676 | PASS / C2待审阅 |
 | _local_scalar_dense | 0 | 34 | 170 | 1.0244 | PASS / C2待审阅 |
-| detach | 0 | 0 | 0 | 1.0242 | PARTIAL / 生成零命中 |
+| detach | 0 | 0 | 0 | 1.0242 | B：拆出单独跟踪，保持 C1 |
 | detach_ | — | — | — | — | A1 C2不适用；保持C1 |
 | result_type | — | — | — | — | A1 C2不适用；保持C1 |
 
 前四项来自同一次联合注入实验，性能比值是整组影响，不能分解为单算子耗时。
 `_local_scalar_dense`单独运行：联合item替换把标量提取移到CPU，使其CUDA自然路径零命中。
 通过项输出token逐位相同，prompt logprob最大绝对差0，均满足正确性/性能/归因门禁。
-scatter_只记录算子族命中，未分overload，不能宣称src/value两种overload均获得独立C2证据。
+scatter_ 已于 2026-12-05 分别计数：真实模型仅命中 `scatter_.src`（136 次），`scatter_.value` 为 0；见 `ops/scatter_/reports/c2-thead-ppu.json`。
 性能数据包含Python计数和时间戳开销（measured内不写计数文件），无扣除。
 
 ## 失败与边界（全部保留）
@@ -45,6 +45,15 @@ scatter_只记录算子族命中，未分overload，不能宣称src/value两种o
 - `run-detach-head64-20261204`：换head64绕过FlexAttention后，detach仍在logprob的Dynamo/FakeTensor路径失败，退出1。
 - `final-detach-late-20261204`：原生完成预热再在实际worker注册detach；输出/性能通过，但correctness与measured命中都是0，PARTIAL。
 - detach_/result_type不做A1注册；未替换原生API来制造前向计数，保持既有C1证据。
+
+## 2026-12-08 detach A 复验与 B 收口
+
+评审允许 A（修复并补真实命中）或 B（拆出单独跟踪）。A 的两种机制均失败：
+- 覆盖 `aten::detach`（CUDA key）破坏 cuda FakeTensor 创建（换 head64 仍复现）；
+- 全局 `TorchDispatchMode` 观察委托在卡0注入后 EngineCore 崩溃：
+  `could not find kernel for custom_function_call at DispatchKey.CUDA`（与 vLLM custom_op 冲突）。
+因此按 **B** 收口：detach 拆出单独跟踪，维持 **C1**；observe 路径已从代码移除。
+scatter_ 另在卡0重采确认仅命中 `src`（136）、`value` 0。
 
 ## 证据协议
 
@@ -69,15 +78,8 @@ python3 scripts/foundation_c2_collect.py \
 python3 scripts/foundation_c2_collect.py \
   --out reports/thead-foundation/c2/reproduce-lsd \
   --ops _local_scalar_dense --sampler torch
-python3 scripts/foundation_c2_collect.py \
-  --out reports/thead-foundation/c2/reproduce-detach \
-  --ops detach --sampler torch --late-register
-# 上条生成成功但预期exit1：零命中。
-python3 scripts/build_tiny_llama_ppu.py --out /workspace/models/new-head64
-python3 scripts/foundation_c2_collect.py \
-  --out reports/thead-foundation/c2/reproduce-detach-startup \
-  --ops detach --model /workspace/models/new-head64 --sampler torch
-# 上条当前栈预期注入失败，不视为通过。
+# detach 真实引擎 C2 已按 B 拆出单独跟踪，采集器不再接受 detach；
+# A 失败证据见 ops/detach/reports/thead-ppu.md 与 .../detach-c0-20261208。
 python3 -m pytest tests/unit/test_foundation_c2.py -q --disable-warnings
 ```
 

@@ -21,7 +21,9 @@ import time
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / 'scripts'))
-OPS = ('empty_strided', 'empty_like', 'detach', 'item', '_local_scalar_dense', 'scatter_')
+# detach is split out of real-engine C2 per review: aten override breaks cuda
+# FakeTensor and a global dispatch-mode observer breaks vLLM custom ops.
+OPS = ('empty_strided', 'empty_like', 'item', '_local_scalar_dense', 'scatter_')
 
 
 def compare(base, inj):
@@ -144,9 +146,16 @@ def summarize(base, inj, selected):
         s['overload_hits'] = overloads if op == 'scatter_' else None
         s['decision'] = decide(s)
         results[op] = s
-    for op in ('detach_', 'result_type'):
-        results[op] = {'status': 'NOT_APPLICABLE_A1', 'evidence_level': 'C1',
-                       'reason': 'Project direct-only API; native engine calls do not establish consumption of this package implementation.'}
+    for op in ('detach', 'detach_', 'result_type'):
+        results[op] = {
+            'status': 'SPLIT_OUT' if op == 'detach' else 'NOT_APPLICABLE_A1',
+            'evidence_level': 'C1',
+            'reason': ('Real-engine C2 split out per review: aten override '
+                       'breaks cuda FakeTensor; dispatch-mode observer breaks '
+                       'vLLM custom_function_call. Kept C1.'
+                       if op == 'detach' else
+                       'Project direct-only API; native engine calls do not '
+                       'establish consumption of this package implementation.')}
     return results
 
 
@@ -196,9 +205,6 @@ def main():
                            FLAGOS_C2_RUN_ID=folder.name, FLAGOS_C2_DUMP_MODE='atexit')
                 if args.late_register:
                     env['FLAGOS_C2_LATE_REGISTER'] = '1'
-                if 'detach' in selected:
-                    # aten override breaks cuda FakeTensor; observe+delegate.
-                    env['FLAGOS_DETACH_OBSERVE'] = '1'
             cmd = [sys.executable,str(ROOT/'tests/framework_level/_foundation_runner.py'),str(model),str(folder/f'{mode}.json')]
             with (folder/f'{mode}.log').open('w') as log:
                 proc = subprocess.Popen(cmd, cwd=ROOT, env=env, stdout=log, stderr=subprocess.STDOUT,

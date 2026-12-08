@@ -108,3 +108,16 @@ correctness命中 **0**，measured命中 **0**，
 这是对本报告较早“C2未执行”状态的更新；不改变原有算子支持范围或性能不足结论。
 
 启动时注入在Dynamo/FakeTensor包装处失败；延迟到原生预热后注册可完成生成，但没有自然命中。没有使用额外探针制造C2通过。
+
+## 2026-12-08 A 方案复验（卡0）与 B 收口
+
+评审允许 A（修复并补真实命中）或 B（拆出单独跟踪）。在物理卡0（新专用容器）实测：
+
+- 原生基线：通过（rc 0）。
+- 观察模式注入：**rc 1，EngineCore 崩溃**，错误
+  `NotImplementedError: could not find kernel for custom_function_call at dispatch key DispatchKey.CUDA`
+  （全局 `TorchDispatchMode` 与 vLLM 的 `torch.library.custom_op` 冲突）。
+- 结合此前“覆盖 aten::detach 破坏 cuda FakeTensor（换 head64 仍复现）”，A 的两种机制在本栈均不可行。
+
+结论：按 **B** 收口，`detach` 拆出单独跟踪，维持 **C1**；observe 观察路径已从代码移除。
+证据目录：`reports/thead-foundation/c2/detach-c0-20261208/`（baseline 通过、inject.log 失败）。

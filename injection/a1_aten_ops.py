@@ -292,10 +292,6 @@ def register_all(dispatch_key: str = "PrivateUse1",
             platform = os.environ.get("A1_PLATFORM") or None
             if platform and accepts("platform"):
                 kwargs["platform"] = platform
-            if (op == "detach" and os.environ.get("FLAGOS_DETACH_OBSERVE") == "1"
-                    and accepts("observe")):
-                # aten override breaks cuda FakeTensor here; observe+delegate.
-                kwargs["observe"] = True
             libs = mod.register_a1(dispatch_key, **kwargs)
             _REG_INFO[op] = {
                 "impl_requested": _impl,

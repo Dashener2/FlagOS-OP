@@ -4,17 +4,19 @@
   "consumer": "vllm-v1-tiny-llama",
   "engine": "vllm",
   "engine_version": "0.10.0",
-  "date": "2026-12-04",
+  "date": "2026-12-05",
   "status": "PASS",
   "ok": true,
   "review_status": "complete-pending-review",
   "evidence_level": "C2",
-  "source_commit": "3c404774d26eeb928c4aa4d4ebfd019a5165b287",
+  "source_commit": "d3f59746df7b805dfba81a5c6c2124595ab4e8d8",
   "working_tree_changes": true,
-  "run": "final-no-detach-20261204",
-  "baseline_median_s": 0.05087699997238815,
-  "inject_median_s": 0.05940530891530216,
-  "late_register": false,
+  "run": "overload-scatter-20261205",
+  "overload_hits": {
+    "src": 136,
+    "value": 0
+  },
+  "overload_note": "Real generation consumed only scatter_.src (overload split now counted); scatter_.value had zero hits. Family total equals src+value.",
   "result": {
     "baseline": {
       "rc": 0,
@@ -34,7 +36,7 @@
       }
     },
     "perf": {
-      "ratio": 1.1676260185848708,
+      "ratio": 0.9975470584566725,
       "gate_verdict": "OK"
     },
     "hit_attribution": {
@@ -47,7 +49,7 @@
         }
       },
       "worker_pids": [
-        17853
+        28840
       ]
     },
     "hit_attribution_check": {
@@ -56,6 +58,10 @@
       "phase_attributed_total": 136
     },
     "init_hits": 0,
+    "overload_hits": {
+      "src": 136,
+      "value": 0
+    },
     "decision": {
       "mode": "accept",
       "collection_status": "completed",
@@ -70,14 +76,11 @@
     }
   },
   "evidence_paths": [
-    "reports/thead-foundation/c2/final-no-detach-20261204/baseline.json",
-    "reports/thead-foundation/c2/final-no-detach-20261204/inject.json",
-    "reports/thead-foundation/c2/final-no-detach-20261204/baseline.log",
-    "reports/thead-foundation/c2/final-no-detach-20261204/inject.log",
-    "reports/thead-foundation/c2/final-no-detach-20261204/source-identity.json",
-    "reports/thead-foundation/c2/final-no-detach-20261204/model-identity.json"
-  ],
-  "decision_source_sha256": "4ac407654dc419e94788b8adc92228c5869086b74aec49353ab327c0f114c97f",
-  "scope_note": "random tiny Llama, six prompts, fp16, TP1, eager, PyTorch sampler; no pretrained quality or other model/runtime claim",
-  "overload_note": "Family counter is not split by overload. C2 does not independently certify both src/value overloads; both have C1/contract evidence."
+    "reports/thead-foundation/c2/overload-scatter-20261205/baseline.json",
+    "reports/thead-foundation/c2/overload-scatter-20261205/inject.json",
+    "reports/thead-foundation/c2/overload-scatter-20261205/baseline.log",
+    "reports/thead-foundation/c2/overload-scatter-20261205/inject.log",
+    "reports/thead-foundation/c2/overload-scatter-20261205/source-identity.json",
+    "reports/thead-foundation/c2/overload-scatter-20261205/model-identity.json"
+  ]
 }

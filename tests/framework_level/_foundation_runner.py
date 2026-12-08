@@ -14,12 +14,16 @@ def snapshot(worker):
     import torch
     torch.cuda.synchronize()
     import a1_aten_ops
-    result = {'pid': os.getpid(), 'counts': {}, 'registration': {}, 'events': {}}
+    result = {'pid': os.getpid(), 'counts': {}, 'registration': {},
+              'events': {}, 'overloads': {}}
     for op in ('empty_strided', 'empty_like', 'detach', 'item', '_local_scalar_dense', 'scatter_'):
         c = a1_aten_ops.get_counter(op)
         result['counts'][op] = int(c['n']) if c is not None else 0
         result['registration'][op] = a1_aten_ops.get_reg_info(op)
         result['events'][op] = list(c.hit_times) if c is not None else []
+        result['overloads'][op] = ({
+            'src': int(c.get('src', 0)), 'value': int(c.get('value', 0)),
+        } if c is not None else {'src': 0, 'value': 0})
         if c is not None:
             c._dump()
     result['timestamp'] = __import__('time').time()

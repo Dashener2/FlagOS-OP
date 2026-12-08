@@ -112,9 +112,9 @@ operators:
     group: layout-copy
     purpose: 多精度与训练算子组的原地索引写入；Tensor 源与标量源。
     route: A1 · Triton
-    key_result: 真武 SDK1.6.1 栈直调41+边界14、注册41、黄金41通过；性能落后原生，待验收。
+    key_result: 公共包按平台选后端（P800/昇腾/PPU）；真武直调41+边界14、注册41、黄金41通过；性能落后原生，待验收。
     evidence: C2
-    evidence_basis: 真武SDK1.6.1真实vLLM0.10.0 tiny Llama生成阶段命中；算子族计数，未分overload，待审阅。
+    evidence_basis: 真武SDK1.6.1真实vLLM0.10.0 tiny Llama生成阶段命中，src/value分别计数（src命中、value为0），待审阅。
     evidence_paths:
       - ops/scatter_/reports/thead-ppu.md
       - ops/scatter_/reports/c2-thead-ppu.json
@@ -124,7 +124,7 @@ operators:
         evidence:
           - profile: thead-ppu-sail161
             level: C2
-            basis: 真实vLLM0.10.0生成阶段correctness17/measured85次命中，token/logprob一致；未独立归因src/value。
+            basis: 真实vLLM0.10.0生成阶段correctness17/measured85次族级命中；src/value分别计数后确认仅命中scatter_.src（136次，value为0），token/logprob一致。
             consumer: vllm-v1-tiny-llama
             report: ops/scatter_/reports/c2-thead-ppu.json
             status: complete-pending-review

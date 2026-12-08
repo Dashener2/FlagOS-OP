@@ -89,15 +89,54 @@ def _probe_ok(backend: str) -> bool:
     return False
 
 
+_OBSERVER = None
+
+
+class _DetachObserver(torch.utils._python_dispatch.TorchDispatchMode):
+    """Count aten::detach and delegate; does not replace the kernel.
+
+    Overriding aten::detach at the CUDA key breaks cuda FakeTensor creation in
+    this vendor torch (see ops/detach/reports/thead-ppu.md). A dispatch-mode
+    observer counts real forward calls while preserving native detach/Tensor
+    subclass semantics, including FakeTensor.
+    """
+
+    def __init__(self, counter):
+        super().__init__()
+        self._counter = counter
+
+    def __torch_dispatch__(self, func, types, args=(), kwargs=None):
+        if func._schema.name == "aten::detach" and self._counter is not None:
+            self._counter["n"] = self._counter.get("n", 0) + 1
+        return func(*args, **(kwargs or {}))
+
+
+def register_observe(counter=None):
+    global _OBSERVER
+    _OBSERVER = _DetachObserver(counter)
+    _OBSERVER.__enter__()
+
+    class _Holder:
+        def _destroy(self):
+            try:
+                _OBSERVER.__exit__(None, None, None)
+            except Exception:
+                pass
+
+    return _Holder()
+
+
 def register_a1(dispatch_key: str = "AutogradPrivateUse1",
                 counter: dict | None = None,
-                platform=None) -> torch.library.Library:
+                platform=None, observe: bool = False) -> torch.library.Library:
     """注册 detach 到 aten；Library 对象必须保持引用（否则被回收）。
 
     dispatch_key: 默认 AutogradPrivateUse1（对齐模板）；MLU 实际拦截 key
         为 profile 的 PrivateUse1，两 key 均可命中，platform 显式优先。
     counter: 可选 dict，命中计数写入 counter["n"]（op 层拦截验证）。
     platform: 显式平台名（多平台时优先于 dispatch_key 推断）。
+    observe: 为 True 时不替换 aten，改用 dispatch 观察模式计数并委托原生，
+        规避 CUDA FakeTensor 在 aten 覆盖下的冲突（真实引擎 detach 用）。
     """
     global _LIB
     backend = _backend_for(dispatch_key, platform)
@@ -108,6 +147,8 @@ def register_a1(dispatch_key: str = "AutogradPrivateUse1",
         raise RuntimeError(
             f"register_a1 backend={backend!r}, dispatch_key={dispatch_key!r} "
             f"需要可用的 {backend} 设备")
+    if observe:
+        return register_observe(counter)
     fn = detach_aten
     if counter is not None:
         def fn(*args, **kwargs):

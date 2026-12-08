@@ -74,3 +74,10 @@
 ## C2 更新（2026-12-04，thead-ppu-sail161）
 
 PARTIAL；correctness 0、measured 0，详见 [C2证据](reports/c2-thead-ppu.json) 和 [报告](reports/thead-ppu.md)。
+
+## A 方案进展（2026-12-05）
+
+已实现 opt-in 的 dispatch 观察委托路径（`register_a1(..., observe=True)`）：不替换
+`aten::detach` 内核，用 `TorchDispatchMode` 计数并委托原生，规避 CUDA FakeTensor 在
+aten 覆盖下的冲突。当前状态仍为 **C1**；该路径的真实引擎 C2 复验因共享物理卡被外部
+进程占用而暂缓，未声称通过。详见 [真武报告](reports/thead-ppu.md)。

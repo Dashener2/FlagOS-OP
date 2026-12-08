@@ -88,6 +88,8 @@ def summarize(base, inj, selected):
     for op in selected:
         counts, consistent, pids = {}, True, set()
         raw_total, gap_total = 0, 0
+        overloads = {'src': 0, 'value': 0}
+        overload_raw = 0
         for phase in ('warmup', 'correctness', 'measured'):
             p = inj.get('phases', {}).get(phase, {})
             before = {r['pid']: r for r in p.get('before', [])}
@@ -114,10 +116,22 @@ def summarize(base, inj, selected):
                 total += inside
                 raw_total += delta
                 gap_total += len(hits) - inside
+                ov = row.get('overloads', {}).get(op, {}) or {}
+                ovb = before.get(pid, {}).get('overloads', {}).get(op, {}) or {}
+                for kind in ('src', 'value'):
+                    d = int(ov.get(kind, 0)) - int(ovb.get(kind, 0))
+                    if d < 0: consistent = False
+                    overloads[kind] += d
+                overload_raw += (int(ov.get('src', 0)) + int(ov.get('value', 0))
+                                 - int(ovb.get('src', 0)) - int(ovb.get('value', 0)))
             counts[phase] = total
         counts['snapshot_gap'] = gap_total
         total = sum(counts.values())
         consistent = consistent and total == raw_total
+        if op == 'scatter_':
+            # Only scatter_ registers per-overload counters; their sum must
+            # equal the raw family delta for the attribution to be trustworthy.
+            consistent = consistent and overload_raw == raw_total
         s = {'baseline': {'rc': base.get('rc'), 'ok': base.get('ok')},
              'inject': {'rc': inj.get('rc'), 'ok': inj.get('ok')},
              'forward_hits': counts.get('correctness', 0)+counts.get('measured', 0),
@@ -127,6 +141,7 @@ def summarize(base, inj, selected):
                                        'phase_attributed_total': total}}
         s['init_hits'] = sum(r.get('counts', {}).get(op, 0) for r in
                             inj.get('phases', {}).get('warmup', {}).get('before', []))
+        s['overload_hits'] = overloads if op == 'scatter_' else None
         s['decision'] = decide(s)
         results[op] = s
     for op in ('detach_', 'result_type'):
@@ -181,6 +196,9 @@ def main():
                            FLAGOS_C2_RUN_ID=folder.name, FLAGOS_C2_DUMP_MODE='atexit')
                 if args.late_register:
                     env['FLAGOS_C2_LATE_REGISTER'] = '1'
+                if 'detach' in selected:
+                    # aten override breaks cuda FakeTensor; observe+delegate.
+                    env['FLAGOS_DETACH_OBSERVE'] = '1'
             cmd = [sys.executable,str(ROOT/'tests/framework_level/_foundation_runner.py'),str(model),str(folder/f'{mode}.json')]
             with (folder/f'{mode}.log').open('w') as log:
                 proc = subprocess.Popen(cmd, cwd=ROOT, env=env, stdout=log, stderr=subprocess.STDOUT,

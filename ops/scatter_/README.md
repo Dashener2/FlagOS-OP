@@ -1,41 +1,38 @@
-# aten.scatter_ on T-head PPU ZW810E
+# aten.scatter_ — 多平台统一交付
 
-Project group: 多精度与训练算子. Triton implementation with A1 backend registration.
-Based on PR #62 at `ffb04d32fd4266085dc5ed42a5ddce1d97d80424`;
-Ascend PR #63 at `762d0f482f5128640ed3184b069aa761d5f7903d` was read as a
-reference only. Neither PR was merged wholesale.
+项目分组：多精度与训练算子。覆盖无归约 `aten.scatter_.src` 与 `aten.scatter_.value`。
+本目录是 #62（P800）、#63（昇腾）、#76（真武）的统一公共包：公共入口只保留一份，
+平台内核按文件分开。
 
-Supports `scatter_.src` and `scatter_.value`, negative dimensions, arbitrary
-rank, noncontiguous dense strides, storage offsets, zero-dimensional tensors
-and empty indices. Tensor source and destination must have matching dtype;
-nonempty indices must be int64. Supported dtypes: bool, uint8, int8/16/32/64,
-float16, bfloat16, float32/64. Complex/quantized tensors, lazy conjugate/negative
-views, overlapping destinations and aliased inputs are explicitly rejected.
-The overlap check is conservative; some legal interleaved strides are rejected.
+## 接口与范围
 
-Repeated Tensor-source indices have an unspecified winning write; tests check
-membership in the allowed set and unchanged untargeted positions. Scalar-source
-duplicates write the same value. Deterministic-algorithms mode is not supported
-by this implementation. Bounds are validated and synchronized before writes.
-This validation adds latency. No native fallback exists inside the two covered
-overloads. The `reduce` and `value_reduce` overloads are not registered and keep
-their native implementations; they are not claimed as developed kernels.
+`register_a1(dispatch_key=None, counter=None, impl="triton", platform=None)` 选择平台后端。
+未指定平台时按运行时探测。选择某平台只加载该平台内核与运行时。
 
-`scatter_triton` direct entry is inference-only. Registration at **CUDA** keeps
-native autograd and ADInplaceOrView above the backend; the version increments
-exactly once and native leaf mutation checks remain active. Retain the returned
-Library. Registration is process-wide; run native references in clean processes.
+支持 Tensor 源与标量源、负 dim、任意 rank、合法非连续 stride、storage offset、
+零维与空 index；dtype 覆盖 bool、uint8、int8/16/32/64、fp16/bf16/fp32/fp64
+（昇腾 fp64 走原生）。重复 Tensor 源索引的胜者不保证；测试按允许集合判断。
+重叠目标、别名、复杂量化 dtype、lazy 视图与确定性模式明确拒绝。
+`reduce` / `value_reduce` 不接管，保留原生。
+
+## 平台
+
+| 平台 | 内核 | 注册键 | 证据 |
+|---|---|---|---|
+| 真武 810E | `kernel/thead_ppu.py` | `CUDA` | `reports/thead-ppu.md`，C2 `reports/c2-thead-ppu.json` |
+| 昆仑芯 P800 | `kernel/p800_kunlunxin.py` | `CUDA` | `reports/p800-kunlunxin.md`（PR #62） |
+| 昇腾 910 | `kernel/ascend910.py` | `AutogradPrivateUse1` | `reports/ascend910.md`（PR #63） |
+
+真武重采将 `src`/`value` 分别计数：真实模型仅命中 `scatter_.src`（136 次，`value` 0）。
+
+## 运行
 
 ```bash
-python3 ops/scatter_/example.py thead-ppu-sail161 --out ops/scatter_/reports/test-thead.json
-python3 ops/scatter_/test/thead_contract.py
-python3 ops/scatter_/script/gen_golden.py
+python3 ops/scatter_/example.py thead-ppu-sail161
+python3 ops/scatter_/test/threeway.py
+python3 -m pytest tests/unit/test_scatter_platform_select.py -q
 python3 ops/scatter_/script/check_accuracy.py --impl triton --device thead-ppu-sail161
-python3 scripts/perf_run.py --device thead-ppu-sail161 --pattern ops.scatter_.
-python3 tests/thead_foundation_consumer.py
 ```
 
-The profile selects logical cuda:0 in a single-card container, currently host
-physical PPU 11. Recheck availability and mapping before reproducing elsewhere.
-Application evidence is **C1 token-selection consumer**, not real vLLM C2.
-See [REPORT.md](REPORT.md) and [reports/thead-ppu.md](reports/thead-ppu.md).
+性能无预设加速承诺；真武当前慢于原生与 FlagGems，见 `reports/thead-performance.md`。
+本目录的应用证据范围为族级 C2 与 overload 归因，不把某平台结果外推到另一平台。

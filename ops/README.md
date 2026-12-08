@@ -64,7 +64,7 @@ grep -rl my_op . | xargs sed -i 's/my_op/<你的算子名>/g'
 
 | 算子 | 作用 | 交付路线 | 证据 | 关键结论 |
 |---|---|---|---|---|
-| [scatter_](scatter_/) | 多精度与训练算子组的原地索引写入；Tensor 源与标量源。 | A1 · Triton | C2（thead-ppu-sail161） | 真武 SDK1.6.1 栈直调41+边界14、注册41、黄金41通过；性能落后原生，待验收。 |
+| [scatter_](scatter_/) | 多精度与训练算子组的原地索引写入；Tensor 源与标量源。 | A1 · Triton | C2（thead-ppu-sail161） | 公共包按平台选后端（P800/昇腾/PPU）；真武直调41+边界14、注册41、黄金41通过；性能落后原生，待验收。 |
 | [type_as](type_as/) | 把 tensor 转换到另一个 tensor 的 dtype，并留在原设备。 | A1 · Triton | C1（cambricon · p800-kunlunxin） | 黄金 111/111，结果逐位一致。 |
 | [clone](clone/) | 复制 tensor 到独立存储。 | A1 · Triton | C1（cambricon · p800-kunlunxin） | 黄金 48/48；op 层测试覆盖包态执行。 |
 | [contiguous](contiguous/) | 返回连续存储；输入本身连续时保持别名。 | A1 · Triton | C2（p800-kunlunxin） / C1（cambricon） | 黄金 114/114；转置路径使用 2D swizzle 调度。 |

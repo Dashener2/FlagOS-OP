@@ -17,8 +17,8 @@ def run():
     for i, phase in enumerate(('warmup', 'correctness', 'measured')):
         phases[phase] = {'outputs': [[copy.deepcopy(output)]], 'latency_s': [1.] * 5,
                          'windows': [[i, i+1]],
-                         'before': [{'pid': 2, 'counts': {'scatter_': i}, 'events': {'scatter_': [j+0.5 for j in range(i)]}, 'registration': {'scatter_': {'counter_passed': True}}}],
-                         'after': [{'pid': 2, 'counts': {'scatter_': i+1}, 'events': {'scatter_': [j+0.5 for j in range(i+1)]}, 'registration': {'scatter_': {'counter_passed': True}}}]}
+                         'before': [{'pid': 2, 'counts': {'scatter_': i}, 'overloads': {'scatter_': {'src': i, 'value': 0}}, 'events': {'scatter_': [j+0.5 for j in range(i)]}, 'registration': {'scatter_': {'counter_passed': True}}}],
+                         'after': [{'pid': 2, 'counts': {'scatter_': i+1}, 'overloads': {'scatter_': {'src': i+1, 'value': 0}}, 'events': {'scatter_': [j+0.5 for j in range(i+1)]}, 'registration': {'scatter_': {'counter_passed': True}}}]}
     return {'ok': True, 'rc': 0, 'prompts': ['hello'], 'runner_pid': 1, 'phases': phases}
 
 
@@ -27,6 +27,7 @@ def baseline():
     for p in x['phases'].values():
         for row in p['before'] + p['after']:
             row['counts'] = {'scatter_': 0}
+            row['overloads'] = {'scatter_': {'src': 0, 'value': 0}}
             row['events'] = {'scatter_': []}
             row['registration'] = {}
     return x
